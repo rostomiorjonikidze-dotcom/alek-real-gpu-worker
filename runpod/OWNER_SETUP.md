@@ -13,6 +13,7 @@ Source: `rostomiorjonikidze-dotcom/alek-real-gpu-worker`, main, /Dockerfile, Que
 | Idle timeout | 1 second |
 | Initialization timeout | 900 seconds |
 | Execution timeout | 1800 seconds |
+| Request TTL | 3600 seconds, including queue time |
 | FlashBoot | Off |
 | Cached model | Wan-AI/Wan2.2-TI2V-5B-Diffusers |
 | Network/global volume | None required; existing global bucket untouched |
@@ -45,3 +46,5 @@ claim the service is operational before that test.
 
 Official model dimensions/profile: https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers
 Billing: https://docs.runpod.io/serverless/pricing
+
+The gateway sends explicit 30-minute execution and 1-hour total job policies. These limit job lifetime; they are not a monetary spending guarantee.

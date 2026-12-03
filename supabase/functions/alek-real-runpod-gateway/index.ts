@@ -62,7 +62,7 @@ Deno.serve(async req=>{
    const {data:claimed,error:claimError}=await db.rpc('alek_real_claim_owner_runpod_job',{p_job_id:job.id,p_max_cost_cents:maxCost});
    if(claimError||!claimed){const code=claimError?.message||'CLAIM_FAILED';return output({error:/^[A-Z_]+$/.test(code)?code:'CLAIM_FAILED'},409);}
    let response;
-   try{response=await fetch(api+'/run',{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},signal:AbortSignal.timeout(20000),body:JSON.stringify({input:{prompt:job.prompt,duration_seconds:5,aspect_ratio:job.aspect_ratio,upload_url:upload.signedUrl,job_id:job.id}})});}
+   try{response=await fetch(api+'/run',{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},signal:AbortSignal.timeout(20000),body:JSON.stringify({input:{prompt:job.prompt,duration_seconds:5,aspect_ratio:job.aspect_ratio,upload_url:upload.signedUrl,job_id:job.id},policy:{executionTimeout:1800000,ttl:3600000}})});}
    catch{await db.from('alek_real_generation_events').insert({job_id:job.id,user_id:user.id,event_type:'queued',message:'Provider submission outcome unknown; manual reconciliation required.'});return output({error:'SUBMISSION_UNCONFIRMED'},502);}
    if(!response.ok){
     if(response.status<500)await db.from('alek_real_video_jobs').update({status:'failed'}).eq('id',job.id).eq('status','queued');
