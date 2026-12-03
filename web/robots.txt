@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /owner/
+Disallow: /compte/
+Disallow: /rendu/
+Sitemap: https://video.alek.best/sitemap.xml
