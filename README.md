@@ -7,7 +7,11 @@ before customers can use real generation.
 ## What this repository implements
 
 - Wan2.2 TI2V-5B **text-to-video** via Diffusers 0.37.1.
-- 5-second or experimental 10-second clips, 24 fps, 16:9 / 9:16 / 1:1.
+- 5-second or experimental 10-second clips, 24 fps, landscape / portrait / square.
+- Native HD profile: 1280×704 / 704×1280 / 960×960, 50 inference steps,
+  high-quality MP4 encoding and an artifact-focused negative prompt.
+- Explicit cheaper preview profile: `ALEK_RENDER_PROFILE=preview480`
+  (832×480 / 480×832 / 640×640, 30 steps). Default: `hd720`.
 - CUDA runtime 12.4, with float32 VAE and bfloat16 rest of model.
 - CPU offloading and support for RunPod Hugging Face cached-model snapshots.
 - Protected, signed upload to the private Supabase `alek-real-renders` bucket.
@@ -26,7 +30,7 @@ runtime/VRAM behavior and MP4 delivery remain unverified until a paid smoke test
 3. GPU: **Previous generation**, select **RTX A6000** or **A40** (48 GB).
    This image is CUDA 12.4 and is **not** for Blackwell.
 4. **Max workers: 1; Active workers: 0; GPUs per worker: 1**.
-   Keep idle timeout low, use initialization timeout at least **900 sec**,
+   Set idle timeout to **1 sec**, initialization timeout **900 sec**,
    execution timeout at least **1800 sec** for testing.
 5. **Cached model**: `Wan-AI/Wan2.2-TI2V-5B-Diffusers` (34+ GB).
    RunPod mounts it under `/runpod-volume/huggingface-cache/hub`.
@@ -75,6 +79,13 @@ is present there. Use RunPod's build logs for the authoritative result.
 
 ## GPU test: one video only
 
+HD is a generation configuration, not a guarantee of cinematic output or character
+consistency. No native 1080p/4K is claimed. GPU performance and quality still require
+one real paid test. Cold start/model loading and the idle tail are billed too;
+scale-to-zero removes continuous GPU charges, not storage charges. At the console's
+reviewed approximately $1.22/hour rate, 10 billed GPU minutes are about $0.20 before
+storage or tax. This is a time conversion, not a measured per-video price.
+
 - First verify endpoint build status is **Completed** and worker logs healthy.
 - Owner authenticates to Supabase, creates a 5-second draft, starts one job
   through `alek-real-runpod-gateway`, and polls until complete.
@@ -99,3 +110,4 @@ Official references:
 - https://docs.runpod.io/serverless/endpoints/model-caching
 - https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers
 - https://supabase.com/docs/reference/javascript/file-buckets-createsigneduploadurl
+

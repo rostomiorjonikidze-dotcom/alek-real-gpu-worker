@@ -12,6 +12,11 @@ from urllib.parse import parse_qs, urlsplit
 MODEL_ID = "Wan-AI/Wan2.2-TI2V-5B-Diffusers"
 BUCKET = "alek-real-renders"
 RATIOS = {"16:9": (832, 480), "9:16": (480, 832), "1:1": (640, 640)}
+HD_RATIOS = {"16:9": (1280, 704), "9:16": (704, 1280), "1:1": (960, 960)}
+NEGATIVE_PROMPT = (
+    "blurry details, compression artifacts, flickering, jitter, deformed anatomy, "
+    "extra limbs, duplicated subjects, subtitles, watermark, frozen image"
+)
 FPS = 24
 MAX_PROMPT = 3000
 _PIPE = None
@@ -98,22 +103,36 @@ def get_pipeline():
     return _PIPE
 
 
+def render_settings(ratio):
+    """Use native model dimensions; never present an upscale as native HD."""
+    profile = os.environ.get("ALEK_RENDER_PROFILE", "hd720")
+    if profile == "hd720":
+        return {"profile": profile, "width": HD_RATIOS[ratio][0],
+                "height": HD_RATIOS[ratio][1], "steps": 50}
+    if profile == "preview480":
+        return {"profile": profile, "width": RATIOS[ratio][0],
+                "height": RATIOS[ratio][1], "steps": 30}
+    raise ValueError("UNSUPPORTED_RENDER_PROFILE")
+
+
 def render(prompt, duration, ratio, seed, destination):
     """Generate a video. Inject/mocking this function needs no CUDA."""
     import torch
     from diffusers.utils import export_to_video
 
-    width, height = RATIOS[ratio]
+    settings = render_settings(ratio)
     result = get_pipeline()(
         prompt=prompt,
-        width=width,
-        height=height,
+        negative_prompt=NEGATIVE_PROMPT,
+        width=settings["width"],
+        height=settings["height"],
         num_frames=duration * FPS + 1,
         guidance_scale=5.0,
-        num_inference_steps=30,
+        num_inference_steps=settings["steps"],
         generator=torch.Generator(device="cpu").manual_seed(seed),
     )
-    export_to_video(result.frames[0], str(destination), fps=FPS)
+    # Diffusion needs 4n+1 frames; trim the extra frame for exact clip duration.
+    export_to_video(result.frames[0][:duration * FPS], str(destination), fps=FPS, quality=9)
 
 
 def upload_video(destination, signed_url):
@@ -144,6 +163,7 @@ def process_job(job):
         return {"ok": False, "error": "GPU_INFERENCE_DISABLED"}
 
     try:
+        settings = render_settings(ratio)
         with tempfile.TemporaryDirectory(prefix="alek-render-") as tmp:
             output = Path(tmp) / "render.mp4"
             render(prompt, duration, ratio, seed, output)
@@ -156,7 +176,11 @@ def process_job(job):
             "ok": True, "model": MODEL_ID,
             "duration_seconds": duration, "fps": FPS,
             "bytes": byte_count, "format": "mp4",
+            "render_profile": settings["profile"],
+            "width": settings["width"], "height": settings["height"],
+            "inference_steps": settings["steps"],
         }
     except Exception as exc:
         LOG.error("Generation failed: %s", type(exc).__name__)
         return {"ok": False, "error": "GENERATION_FAILED", "type": type(exc).__name__}
+

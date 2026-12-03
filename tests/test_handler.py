@@ -12,8 +12,10 @@ class TestHandler(unittest.TestCase):
 
     def test_gpu_disabled_by_default(self):
         with patch.dict("os.environ", {"ALEK_ENABLE_GPU_INFERENCE": "false"}):
-            self.assertEqual(handler({"input": {"prompt": "Cinematic scene"}})["error"], "GPU_INFERENCE_DISABLED")
+            from test_worker import URL
+            self.assertEqual(handler({"input": {"prompt": "Cinematic scene", "upload_url": URL}})["error"], "GPU_INFERENCE_DISABLED")
 
 
 if __name__ == "__main__":
     unittest.main()
+
